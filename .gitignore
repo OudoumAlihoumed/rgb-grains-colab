@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+data/
+expe/
+models/
+*.egg-info/
+.venv/
+*.npz
+*.tar.gz
+*.zip

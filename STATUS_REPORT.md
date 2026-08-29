@@ -3,7 +3,7 @@
 
 ## Datasets
 
-Three datasets show up below — here's what each one is and its headline number, so it's clear which one a given result belongs to. **All 54 planned runs are split between the first two datasets** (main dataset + Mengtsu); the third, SCOOP/BACS, isn't part of that count at all — it's data that's ready to use, but no run has been launched against it yet.
+Three datasets show up below — here's what each one is and its headline number, so it's clear which one a given result belongs to.
 
 - **Main wheat dataset (perfomix)** — hyperspectral-derived RGB crops of individual grains, 8 wheat varieties, grown across microplots over two years. Every result in this report is on this dataset unless one of the other two is named. Split by microplot rather than by grain, so the model is always tested on plots it never trained on. **Class 4 only has 3 valid microplots** (`x28y22`, `x78y11`, `x72y18` — and only one of those in year 2020), enforced at data-load time (`CLASS4_VALID_MICROPLOTS` in `rgb_grains/data/dataset.py`); any other microplot tagged class 4 gets dropped before train/val/test. Fine-tuned baseline: **0.831** pure accuracy, **0.721** on the mixed/PLL test grains. Accounts for most of the 54 runs.
 - **Mengtsu dataset** — plain 0–255 RGB photographs (no hyperspectral calibration), 125 Turkish wheat varieties, no microplot concept — the split holds out ~20% of each variety's physical grains instead. Used to check the pipeline still works beyond hyperspectral imaging. Fine-tuned: **0.922** pure accuracy; from scratch: **0.875**. Its 2 runs are part of the 54.

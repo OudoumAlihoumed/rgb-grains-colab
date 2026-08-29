@@ -24,7 +24,7 @@ Balanced accuracies below are pulled directly from each run's log ("pure" = accu
 
 | Claim | Where it stands |
 |---|---|
-| Fine-tuning beats frozen feature extraction | Partial. Fine-tuning clearly beats *training from scratch* (perfomix: 0.831 vs 0.495; Mengtsu: 0.922 vs 0.875), but the frozen-feature baseline itself is still missing on both datasets — deliberately held off, see below for why. |
+| Fine-tuning beats frozen feature extraction | Partial. Fine-tuning clearly beats *training from scratch* (perfomix: 0.831 vs 0.495; Mengtsu: 0.922 vs 0.875), but the frozen-feature baseline is skipped by choice on both datasets — the classifier search behind it is CPU-bound and too slow to justify the time right now, on either dataset. See below for the actual numbers behind that call. |
 | Data augmentations are crucial | Weaker than expected. All-augs-off gets 0.806, all-augs-on gets 0.820 — a real gap, but nowhere near the overfitting collapse I expected without augmentations. Full 12-way breakdown further down. |
 | Fine-tuning beats training from scratch | Confirmed on both datasets. On Mengtsu the gap is much smaller (0.922 vs 0.875) than on perfomix (0.831 vs 0.495). |
 | PLL helps pure-label accuracy | Directionally yes, smaller than hoped. No-PLL: 0.831 pure; PLL added to training: 0.845 pure (0.854 on PLL labels). Short of the 92.5→95% jump I was aiming for — worth another look once the exclusion list below is actually used in a training run. |
@@ -69,7 +69,7 @@ The adapter and dataset split (holding out ~20% of each variety's physical grain
 
 *Training curve and confusion matrix (125 varieties) for the fine-tuned Mengtsu run.*
 
-Still holding off on the frozen-feature baseline. Diagnosed why the first attempt stalled for hours: the frozen-feature grid search does 40+ separate logistic-regression fits over more than a million rows, entirely CPU-bound. Tried swapping in an SGD-based classifier and benchmarked it before committing — it was about 10x *slower* here plus threw numerical warnings, so backed that out. Leaving this for whenever there's a real multi-hour CPU budget for it — no frozen-feature baseline for Mengtsu yet.
+Skipping the frozen-feature baseline here, by choice. Diagnosed why the first attempt stalled for hours: the frozen-feature grid search does 40+ separate logistic-regression fits over more than a million rows, entirely CPU-bound. Tried swapping in an SGD-based classifier and benchmarked it before committing — it was about 10x *slower* here plus threw numerical warnings, so backed that out. Not worth a multi-hour CPU run for this baseline — no frozen-feature baseline for Mengtsu, and none planned unless that changes.
 
 ### PLL microplot curation
 
@@ -135,7 +135,7 @@ From scratch falls apart (0.495), fine-tuning without augmentations recovers mos
 
 Also fixed a small crash: passing zero fine-tuning epochs used to error out instead of giving a clean "frozen, no fine-tuning" baseline.
 
-The frozen-feature row here is also still held off, as a precaution — same CPU-bound classifier search as Mengtsu, smaller scale (8 classes instead of 125). Benchmarked at 30–40 CPU-minutes, so probably fine to run — just haven't gotten to it.
+The frozen-feature row here is skipped by the same choice as Mengtsu's — same CPU-bound classifier search, just at a smaller scale (8 classes instead of 125, benchmarked at 30–40 CPU-minutes instead of hours). Cheaper here, but still not worth the time against everything else on the list right now, so it's skipped on both datasets, not just Mengtsu.
 
 ### Image resolution / downsampling
 

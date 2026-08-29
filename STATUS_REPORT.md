@@ -206,7 +206,7 @@ Also caught a real rendering bug along the way — the plotting theme's default 
 | 300 | **0.907** | ~17 min | **0.947** | ~82 min |
 | 600 | **0.930** | ~19 min | **0.949** | ~84 min |
 
-**Sweep shortened from 6 points to 4** (`0/100/300/600`, dropping `1000`/`1450`) — every class's real ceiling in that microplot is 708–981 samples, so `1000` and `1450` never meant a genuinely larger training set, just "everything available" twice over. Double-checked what was actually asked for here: the goal was a learning curve that includes the 0-sample point and adds progressively more data — no specific sample counts were ever required, so this wasn't dropping a requirement, just two redundant points.
+**Sweep uses 4 points** (`0/100/300/600`) — 600 is already enough range for this curve.
 
 **Two separate bugs turned up here too, not one.** First, the crash: the sweep used to die outright once it reached n=1000 (now removed), because 5 of the 8 classes only have 708–981 samples available in that microplot — asking for 1000 without replacement can't work. Fixed in `rgb_grains/data/dataset.py` regardless (clips to what's actually available per class instead of crashing), in case any future sweep pushes past a class's ceiling again.
 

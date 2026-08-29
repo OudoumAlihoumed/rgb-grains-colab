@@ -101,7 +101,7 @@ Pre-curation baseline, for reference:
 
 **Takeaway:** confusion matrices for the pure and PLL test sets, plus the training curve, for the run that combines hard labels with PLL.
 
-<img src="report_figures/pll-hard-plus-pll/augmentation_examples.png" width="500" alt="augmentation examples"> <img src="report_figures/pll-hard-plus-pll/failed_predictions.png" width="330" alt="failed predictions">
+<img src="report_figures/pll-hard-plus-pll/augmentation_examples.jpg" width="500" alt="augmentation examples"> <img src="report_figures/pll-hard-plus-pll/failed_predictions.jpg" width="330" alt="failed predictions">
 
 *Augmentation-example grid and a set of failed predictions from that same run.*
 

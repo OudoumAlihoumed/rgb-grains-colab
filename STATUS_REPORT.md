@@ -69,6 +69,8 @@ The adapter and dataset split (holding out ~20% of each variety's physical grain
 
 *Training curve and confusion matrix (125 varieties) for the fine-tuned Mengtsu run.*
 
+**Takeaway:** training and validation loss both drop and flatten out over the run, and the confusion matrix shows most predictions landing on the diagonal across the 125 varieties.
+
 Skipping the frozen-feature baseline here, by choice. Diagnosed why the first attempt stalled for hours: the frozen-feature grid search does 40+ separate logistic-regression fits over more than a million rows, entirely CPU-bound. Tried swapping in an SGD-based classifier and benchmarked it before committing — it was about 10x *slower* here plus threw numerical warnings, so backed that out. Not worth a multi-hour CPU run for this baseline — no frozen-feature baseline for Mengtsu, and none planned unless that changes.
 
 ### PLL microplot curation
@@ -79,11 +81,15 @@ That run now exists (the no-PLL baseline, 0.831 pure accuracy), so I ran the lab
 
 <img src="report_figures/pll_microplot_curation/exclusion_threshold_chart.png" width="480" alt="PLL exclusion threshold chart">
 
+**Takeaway:** per-microplot accuracy sorted from lowest to highest, with the 0.15 cutoff marked — everything below that line is the set of excluded pairs.
+
 Interesting pattern in the real numbers: **12 of those 19 excluded pairs are all the same mix.** That mix has a near-bimodal split — about half its microplots score 0.03–0.13, the other half 0.77–0.91, on the exact same mix — pointing to a labeling mistake localized to specific microplots rather than the mix itself being mislabeled wholesale.
 
 <img src="report_figures/pll_microplot_curation/example_worst_mix1_x36y19_acc0.03.jpg" width="330" alt="worst microplot example"> <img src="report_figures/pll_microplot_curation/example_good_mix1_x30y20_acc0.89.jpg" width="330" alt="good microplot example">
 
 *Same mix, two microplots — one at 0.03 accuracy (left), one at 0.89 (right). The mismatch between true and predicted proportions is obvious on the left.*
+
+**Takeaway:** two microplots from the same mix — one where the grains match their labeled proportions, one where they don't.
 
 Still to do: re-run the three PLL training comparisons with this exclusion list in effect, to see whether curation moves the numbers. That needs a new run — everything else here didn't.
 
@@ -99,9 +105,13 @@ Pre-curation baseline, for reference:
 
 *Best result so far (hard labels + PLL in training): confusion matrices on both pure and PLL test grains, and the training curve.*
 
+**Takeaway:** confusion matrices for the pure and PLL test sets, plus the training curve, for the run that combines hard labels with PLL.
+
 <img src="report_figures/pll-hard-plus-pll/augmentation_examples.png" width="500" alt="augmentation examples"> <img src="report_figures/pll-hard-plus-pll/failed_predictions.png" width="330" alt="failed predictions">
 
 *Augmentation-example grid and a set of failed predictions from that same run.*
+
+**Takeaway:** the augmentation grid shows the range of transformations applied to training images, and the failed-predictions grid shows grains the model got wrong.
 
 ### Cleaning out bad images
 
@@ -129,9 +139,13 @@ From scratch falls apart (0.495), fine-tuning without augmentations recovers mos
 
 <img src="report_figures/summary_plots/strategy_comparison_bar.png" width="480" alt="training strategy comparison">
 
+**Takeaway:** pure accuracy for all six training strategies, side by side.
+
 <img src="report_figures/strategy-FT-cv-fold1/confusion_matrix_pure.png" width="330" alt="best fold confusion matrix"> <img src="report_figures/strategy-FT-cv-fold1/training_curve.png" width="330" alt="best fold training curve">
 
 *Best-performing fold (0.930): confusion matrix and training curve.*
+
+**Takeaway:** confusion matrix and training curve for the fold that scored highest.
 
 Also fixed a small crash: passing zero fine-tuning epochs used to error out instead of giving a clean "frozen, no fine-tuning" baseline.
 
@@ -156,6 +170,8 @@ Gentle degradation down to a quarter resolution, then a sharp drop. Clean curve 
 
 <img src="report_figures/summary_plots/downresolution_curve.png" width="480" alt="resolution degradation curve">
 
+**Takeaway:** pure accuracy plotted against image resolution, for both the discrete and continuous downsampling methods.
+
 Still need an estimate of what resolution a typical cell-phone camera gives, to know which part of this curve is realistic to highlight — waiting on that from Martin, or I'll dig up a rough estimate myself.
 
 ---
@@ -170,9 +186,13 @@ Redesigned: sorted by variety and year instead of raw microplot name, transposed
 
 *Each variety's microplots now sit together, years labeled on the left — much easier to read than the old alphabetical-by-microplot-name ordering.*
 
+**Takeaway:** each row is a variety and each column a microplot, showing how many pure-stand grains come from each combination.
+
 <img src="report_figures/eda_heatmaps/03_microplot_heatmap_PLL_excerpt.png" width="420" alt="PLL microplot heatmap excerpt">
 
 *Top slice of the new mixed-data version — the full figure runs to about 135 rows, one per mixed-stand microplot, a genuine full appendix page.*
+
+**Takeaway:** same layout as the pure heatmap, but for mixed-stand microplots, with each mix's grain count split across its component varieties.
 
 One thing to double-check together: I'd pictured the year label running left-to-right, but with the plot transposed (microplots as rows) it ended up running top-to-bottom instead — same information, different orientation. Flag it if that reads oddly in the appendix.
 
@@ -220,6 +240,8 @@ The take-home message this table was built for is now genuinely demonstrated: cr
 
 *All 8 points, both arms — PLL clearly helps most at n=0, where it's substituting almost entirely for real Year-2 labels.*
 
+**Takeaway:** pure accuracy plotted against the number of Year-2 samples used, for the no-PLL and with-PLL arms.
+
 ### Augmentation ablation
 
 | Setup | Pure accuracy | Compute time |
@@ -240,6 +262,8 @@ The take-home message this table was built for is now genuinely demonstrated: cr
 Spread here is narrower than expected — about 4 points across all 12 settings, not the dramatic collapse I pictured for "no augmentations at all." Flip/rotate stands out as the most individually useful. Worth deciding whether 20 epochs is enough to see the expected effect, or whether this narrow spread is itself worth reporting as-is.
 
 <img src="report_figures/summary_plots/aug_ablation_bar.png" width="560" alt="augmentation ablation results">
+
+**Takeaway:** pure accuracy for all 12 augmentation settings, side by side.
 
 ### Splitting-size impact table
 
@@ -262,6 +286,8 @@ Sizes 2 and 3 use different splitting modes (`muPlot-2muTrain-2muTest`/`muPlot-3
 
 <img src="report_figures/summary_plots/splitting_size_impact.png" width="480" alt="splitting size impact">
 
+**Takeaway:** pure and PLL accuracy plotted against the number of microplots used in training, next to the matched random-split numbers.
+
 Worth flagging: I don't think the exact design of this table is settled — this 12-run breakdown is one reasonable reading, not a final answer. Worth talking through with Timothée. Two things had to be fixed to make it runnable at all: a random-split mode for exactly 2 pooled microplots didn't exist yet (added it), and the 3-microplot version had a hardcoded assumption that would have crashed given class 4 only has 3 valid microplots.
 
 ### Mixed-variety calibration
@@ -272,11 +298,15 @@ Ran for real, all 28 variety pairs, bootstrap simulation of binary mixture-ratio
 
 *Error in the predicted mixture fraction vs. the true fraction, averaged across all 28 variety pairs.*
 
+**Takeaway:** predicted mixture fraction compared to the true fraction, averaged across all 28 variety pairs.
+
 The real finding: the ratio estimator has a genuine **attenuation bias toward 50/50** — at a true 35/65 split it overestimates the minority variety's share by ~4-5 points, and at a true 85/15 split it underestimates it by a similar amount, crossing zero error somewhere around a 60/40 split rather than exactly at 50/50. This is a known failure mode for a simple threshold-based ratio estimator (`p_i >= p_j` per grain, then just counting) under any nonzero per-grain classification error — worth flagging for the paper's calibration discussion as a real, interpretable limitation, not a bug in the simulation.
 
 <img src="report_figures/calibration/example_pair_ACCROC_vs_AUBUSSON.jpg" width="420" alt="mixing ratio error, ACCROC vs AUBUSSON pair">
 
 *One individual pair (ACCROC vs. AUBUSSON) — the same bias pattern shows up at the per-pair level too, not just in the average.*
+
+**Takeaway:** the same comparison for one individual pair, ACCROC vs. AUBUSSON.
 
 ---
 

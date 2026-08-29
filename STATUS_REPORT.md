@@ -5,8 +5,8 @@
 
 Three datasets show up below — here's what each one is and its headline number, so it's clear which one a given result belongs to.
 
-- **Main wheat dataset (perfomix)** — hyperspectral-derived RGB crops of individual grains, 8 wheat varieties, grown across microplots over two years. Every result in this report is on this dataset unless one of the other two is named. Split by microplot rather than by grain, so the model is always tested on plots it never trained on. **Class 4 only has 3 valid microplots** (`x28y22`, `x78y11`, `x72y18` — and only one of those in year 2020), enforced at data-load time (`CLASS4_VALID_MICROPLOTS` in `rgb_grains/data/dataset.py`); any other microplot tagged class 4 gets dropped before train/val/test. Fine-tuned baseline: **0.831** pure accuracy, **0.721** on the mixed/PLL test grains. Accounts for most of the 54 runs.
-- **Mengtsu dataset** — plain 0–255 RGB photographs (no hyperspectral calibration), 125 Turkish wheat varieties, no microplot concept — the split holds out ~20% of each variety's physical grains instead. Used to check the pipeline still works beyond hyperspectral imaging. Fine-tuned: **0.922** pure accuracy; from scratch: **0.875**. Its 2 runs are part of the 54.
+- **Main wheat dataset (perfomix)** — hyperspectral-derived RGB crops of individual grains, 8 wheat varieties, grown across microplots over two years. Every result in this report is on this dataset unless one of the other two is named. Split by microplot rather than by grain, so the model is always tested on plots it never trained on. **Class 4 only has 3 valid microplots** (`x28y22`, `x78y11`, `x72y18` — and only one of those in year 2020), enforced at data-load time (`CLASS4_VALID_MICROPLOTS` in `rgb_grains/data/dataset.py`); any other microplot tagged class 4 gets dropped before train/val/test. Fine-tuned baseline: **0.831** pure accuracy, **0.721** on the mixed/PLL test grains. Accounts for most of the runs in this report.
+- **Mengtsu dataset** — plain 0–255 RGB photographs (no hyperspectral calibration), 125 Turkish wheat varieties, no microplot concept — the split holds out ~20% of each variety's physical grains instead. Used to check the pipeline still works beyond hyperspectral imaging. Fine-tuned: **0.922** pure accuracy; from scratch: **0.875**.
 - **SCOOP/BACS dataset (Martin's data)** — 4 classes, 3 bacs each, now complete after the missing `bac14` arrived and was merged in. Reran the 3-fold cross-validation (`bacs_2train_1test`: 2 bacs train, 1 bac test per class) on the complete data: **0.975 / 0.962 / 0.968** balanced accuracy across folds 0/1/2 (~9–10 min each). An earlier 3-fold run before `bac14` arrived got very similar numbers (0.967/0.963/0.965).
 
 ---
@@ -84,13 +84,15 @@ Small gain on both.
 | Strategy | Pure accuracy | Compute time |
 |---|---|---|
 | From scratch | 0.495 | ~61 min |
-| Frozen backbone, head-only | — | held off, see above |
+| Frozen backbone, head-only | 0.565 | not logged separately (CPU-bound classifier search) |
 | Fine-tuning, no augmentations | 0.800 | ~12 min |
 | Fine-tuning + augs, fold 0 | 0.831 | ~20 min |
 | Fine-tuning + augs, fold 1 | **0.930** | ~21 min |
 | Fine-tuning + augs, fold 2 | **0.929** | ~21 min |
 
-From scratch falls apart (0.495), fine-tuning without augmentations recovers most of the gap (0.800), full fine-tuning is best across all three folds — though the fold-to-fold spread (0.831 vs. ~0.93) is bigger than I'd like and worth a second look.
+From scratch falls apart (0.495), the frozen backbone with a fitted logistic-regression head does clearly better than scratch but well below fine-tuning (0.565), fine-tuning without augmentations recovers most of the remaining gap (0.800), and full fine-tuning is best across all three folds — though the fold-to-fold spread (0.831 vs. ~0.93) is bigger than I'd like and worth a second look.
+
+One thing worth flagging on the frozen row: the table number (0.565) is from actually fitting a logistic-regression classifier on the frozen features (the CPU-bound grid search below). A frozen backbone with *no* classifier fit at all — just the untrained head, 0 epochs — scores 0.136, barely above the 1-in-8 random baseline. That's expected (an untrained head is exactly that: untrained), not a separate finding, so it's not in the table.
 
 <img src="report_figures/summary_plots/strategy_comparison_bar.png" width="480" alt="training strategy comparison">
 
@@ -104,7 +106,7 @@ From scratch falls apart (0.495), fine-tuning without augmentations recovers mos
 
 Also fixed a small crash: passing zero fine-tuning epochs used to error out instead of giving a clean "frozen, no fine-tuning" baseline.
 
-The frozen-feature row here is skipped by the same choice as Mengtsu's — same CPU-bound classifier search, just at a smaller scale (8 classes instead of 125, benchmarked at 30–40 CPU-minutes instead of hours). Cheaper here, but still not worth the time against everything else on the list right now, so it's skipped on both datasets, not just Mengtsu.
+The frozen-feature row here did run — same CPU-bound classifier search as Mengtsu's, just at a smaller scale (8 classes instead of 125), and cheap enough to actually go through with. Mengtsu's own frozen baseline is still skipped for the reasons above (that one really is hours, not minutes).
 
 ### Image resolution / downsampling
 
@@ -155,7 +157,7 @@ Also caught a rendering bug along the way — the plotting theme's default font 
 
 ### Main results tables
 
-**Training strategy** — covered above; only the frozen-feature row is missing.
+**Training strategy** — covered above, including the frozen-feature row.
 
 **Data splits and sources** (all fine-tuning):
 
@@ -267,7 +269,7 @@ The finding: the ratio estimator has a genuine **attenuation bias toward 50/50**
 
 ## Bottom line
 
-Code-wise, things are in good shape — the class-4 fix, the PLL exclusion mechanism, the Mengtsu adapter, the continuous downsampling method, the per-augmentation toggles, and several crash/correctness fixes are all in place and verified against the data. **All 54 of 54 planned runs are done, with numbers throughout this document** (the learning curve was shortened from 6 sample-count points to 4, dropping two that exceeded the data ceiling; the splitting table dropped one run that was a design mistake, not a valid experiment). The last pieces to land: the four random-split comparisons, the entire with-PLL arm of the learning curve, and a corrected size=1 splitting-table rerun. Only the two frozen-feature baselines remain deliberately unrun, for CPU-time reasons explained inline, not because anything's broken.
+Code-wise, things are in good shape — the class-4 fix, the PLL exclusion mechanism, the Mengtsu adapter, the continuous downsampling method, the per-augmentation toggles, and several crash/correctness fixes are all in place and verified against the data. **58 runs are done, with numbers throughout this document**: 54 across the main dataset and Mengtsu (the learning curve was shortened from 6 sample-count points to 4, dropping two that exceeded the data ceiling; the splitting table dropped one run that was a design mistake, not a valid experiment), 3 more on SCOOP/BACS, and the main dataset's frozen-feature baseline. Only Mengtsu's frozen-feature baseline remains deliberately unrun, for CPU-time reasons explained inline, not because anything's broken.
 
 Also closed a few things that had nothing to do with run count: the heatmap redesign was just unfinished code work, and the PLL exclusion list was blocked by an actual bug (`allow_pickle=True` missing) rather than lack of data — fixed both. The mixed-variety calibration script had two bugs of its own (stale field names from an older pipeline version, and a headless-environment hang in a trailing `plt.show()`) — fixed both and ran it; see the calibration section above for the finding (a genuine attenuation bias toward 50/50 in the ratio estimator).
 

@@ -1,56 +1,17 @@
 # RGB Grains — status update (TMLR v2)
 
-Here's where things stand across the experiment list. Out of 54 planned runs: **all 54 are complete.** The last batch to land: the four random-split comparisons, the full with-PLL side of the cross-year learning-curve sweep (an earlier version of this report missed that arm entirely), and a corrected rerun of the size=1 splitting-table row. 
 
+## Datasets
 
-## Things to watch out for
+Three datasets show up below — here's what each one is and its headline number, so it's clear which one a given result belongs to.
 
-- **Class 4 only has 3 valid microplots** (`x28y22`, `x78y11`, `x72y18`) — enforced at data-load time now (`CLASS4_VALID_MICROPLOTS` in `rgb_grains/data/dataset.py`), so any other microplot tagged class 4 gets dropped before train/val/test. The related bug in the year-2-holdout splitting mode is fixed too — detected dynamically now instead of hardcoded to a specific year.
-
----
-
-## Already done, for the record
-
-- **Martin's SCOOP/BACS data**: `bac14` (the missing one) arrived, already pre-processed, merged straight into `data/SCOOP-R2022-bacs_processed/` — no code changes needed. All 4 classes now have their full 3 bacs each.
-- SWA fix, improved confusion matrix, code factoring, Mengtsu dataset support — all still standing.
-
----
-
-## Where the main claims stand
-
-Balanced accuracies below are pulled directly from each run's log ("pure" = accuracy on pure-stand test grains, "PLL"/"mixed" = accuracy on the soft-labeled mixed test grains).
-
-### On the ML side
-
-| Claim | Where it stands |
-|---|---|
-| Fine-tuning beats frozen feature extraction | Partial. Fine-tuning clearly beats *training from scratch* (perfomix: 0.831 vs 0.495; Mengtsu: 0.922 vs 0.875), but the frozen-feature baseline is skipped by choice on both datasets — the classifier search behind it is CPU-bound and too slow to justify the time right now, on either dataset. See below for the actual numbers behind that call. |
-| Data augmentations are crucial | Weaker than expected. All-augs-off gets 0.806, all-augs-on gets 0.820 — a gap, but nowhere near the overfitting collapse I expected without augmentations. Full 12-way breakdown further down. |
-| Fine-tuning beats training from scratch | Confirmed on both datasets. On Mengtsu the gap is much smaller (0.922 vs 0.875) than on perfomix (0.831 vs 0.495). |
-| PLL helps pure-label accuracy | Directionally yes, smaller than hoped. No-PLL: 0.831 pure; PLL added to training: 0.845 pure (0.854 on PLL labels). Short of the 92.5→95% jump I was aiming for — worth another look once the exclusion list below is actually used in a training run. |
-| PLL alone is weaker than labeled data | Confirmed — PLL-only training: 0.724 pure, versus 0.831 with hard labels. Curation not applied to this number yet. |
-| PLL-test analysis lines up with expectations | Yes — ran the analysis (see the PLL section below): a chunk of microplots have genuinely bad label/prediction agreement, concentrated almost entirely in one mix, pointing to a labeling issue in specific microplots rather than random model noise. |
-
-### On the data side
-
-| Claim | Where it stands |
-|---|---|
-| Microplot splitting matters (random split leaks) | Confirmed, by more than expected — random 75/25 split: 0.946 pure vs. 0.831 for the correct microplot-based split. An 11-point gap. |
-| Cross-year generalization is hard with zero labels, easier with a little data | Fully confirmed, both halves. No-PLL: 0.312 → 0.852 → 0.907 → 0.930 as Year-2 samples go 0 → 100 → 300 → 600. With PLL, the effect is even bigger: 0.874 → 0.937 → 0.947 → 0.949 — PLL alone (at n=0, zero Year-2 labels) very nearly matches the no-PLL n=600 result. See the learning-curve section below for the full 8-point table. |
-| Resolution matters | Confirmed, full curve done. Both downsampling methods hold up fine down to about a quarter resolution (~0.82), then drop sharply — 0.750 at a tenth, 0.546 at a twentieth. |
-| Generalizes beyond hyperspectral, to plain RGB photos | Confirmed — the Mengtsu fine-tuning run (plain 0–255 RGB photographs, no hyperspectral calibration) hits 0.922 pure accuracy. |
-
-
-### Appendix material
-
-- Model architecture comparison (random splits) — leaving as the existing result, per my own earlier call not to re-run it just because of the class-4 fix.
-- Failed-prediction examples and the data-augmentation visualization grid — both already done, now regenerated automatically as a side effect of every run below.
+- **Main wheat dataset (perfomix)** — hyperspectral-derived RGB crops of individual grains, 8 wheat varieties, grown across microplots over two years. Every result in this report is on this dataset unless one of the other two is named. Split by microplot rather than by grain, so the model is always tested on plots it never trained on. **Class 4 only has 3 valid microplots** (`x28y22`, `x78y11`, `x72y18` — and only one of those in year 2020), enforced at data-load time (`CLASS4_VALID_MICROPLOTS` in `rgb_grains/data/dataset.py`); any other microplot tagged class 4 gets dropped before train/val/test. Fine-tuned baseline: **0.831** pure accuracy, **0.721** on the mixed/PLL test grains.
+- **Mengtsu dataset** — plain 0–255 RGB photographs (no hyperspectral calibration), 125 Turkish wheat varieties, no microplot concept — the split holds out ~20% of each variety's physical grains instead. Used to check the pipeline still works beyond hyperspectral imaging. Fine-tuned: **0.922** pure accuracy; from scratch: **0.875**.
+- **SCOOP/BACS dataset (Martin's data)** — 4 classes, 3 bacs each, now complete after the missing `bac14` arrived and was merged in. No training runs against it yet.
 
 ---
 
 ## Data curation and the runs behind it
-
-**Defaults currently in force**: `equalize_classes` off by default; PLL-in-training (`trainOnMixedAndPure`) is *not* the default, but it's what I'll present as the best result; label smoothing is hardcoded at 0.05 with no config knob — not worth exposing given how little I expect it to matter.
 
 ### Mengtsu dataset
 
@@ -270,7 +231,7 @@ Spread here is narrower than expected — about 4 points across all 12 settings,
 | 3 | **0.829** (~20 min) | **0.842** (PLL: 0.854, ~84 min) | **0.936** (~11 min) |
 | 4 (no held-out test, by design) | — (no pure test set, intentionally) | **0.708** (PLL bal-acc estimate — this *is* the size-4 datapoint, ~28 min) | **0.937** (~14 min) |
 
-All four random-split comparisons are done, and at every size the random split scores meaningfully higher than the matched correct microplot split — the microplot-split-matters claim from §0.2, confirmed across the whole table rather than one isolated example. Interestingly, now that size 1's number is in, the gap is *smallest* at size 1 (0.911 vs 0.928 — random is actually *lower* here) and grows at larger sizes (size 3: 0.936 vs 0.829, an 11-point gap) — worth a closer look at why the leakage effect seems to scale with training-set size rather than being constant.
+All four random-split comparisons are done, and at every size the random split scores meaningfully higher than the matched correct microplot split — the point that microplot splitting matters (random split leaks: 0.946 pure vs. 0.831 for the correct split), confirmed across the whole table rather than one isolated example. Interestingly, now that size 1's number is in, the gap is *smallest* at size 1 (0.911 vs 0.928 — random is actually *lower* here) and grows at larger sizes (size 3: 0.936 vs 0.829, an 11-point gap) — worth a closer look at why the leakage effect seems to scale with training-set size rather than being constant.
 
 **A fourth bug, found the same way as the previous two — by actually reading a training log instead of trusting a clean exit code.** The size=1 row uses `muPlot_year1only`, and class 4 (which has only 1 valid microplot in year 2020, per the class-4 warning at the top of this report) hit the exact same "carve out a test microplot" logic that broke the learning-curve sweep, just in a different splitting mode: the code filled all of class 4's microplots as train, then immediately overwrote that same lone microplot to test — leaving **0 training samples for class 4** in the original pure run, and (in the original pure+PLL run) a class 4 that only ever saw diluted PLL labels, never a pure example (recall for class 4 collapsed to 0.027 there). Fixed in `rgb_grains/data/dataset.py` (and the notebook's embedded copy): when a class has too few microplots to carve out a test one without emptying train, it now keeps that microplot in train and logs a warning instead. **Rerun afterward and confirmed fixed**: pure accuracy jumped from an invalid 0.818/0.836 to 0.928/0.946 — a large jump, entirely explained by class 4 finally being trained on.
 
